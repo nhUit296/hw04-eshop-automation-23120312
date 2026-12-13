@@ -19,6 +19,7 @@ const ENDPOINTS = {
 function parseArgs(argv) {
   const opts = {
     checkServers: false,
+    consolidated: false,
     features: null,
     browsers: [...DEFAULT_BROWSERS],
     reseedEach: true,
@@ -27,6 +28,8 @@ function parseArgs(argv) {
   for (const arg of argv) {
     if (arg === '--check-servers') {
       opts.checkServers = true;
+    } else if (arg === '--consolidated') {
+      opts.consolidated = true;
     } else if (arg === '--no-reseed') {
       opts.reseedEach = false;
     } else if (arg.startsWith('--features=')) {
@@ -212,6 +215,45 @@ function runPlaywrightSingle({ feature, specPath, browser }) {
   });
 }
 
+function runPlaywrightConsolidated(specs, browsers) {
+  const runTimestamp = new Date().toISOString();
+  const safeTimestamp = runTimestamp.replace(/:/g, '-');
+  const reportDir = path.join('reports', `consolidated-3browsers-${safeTimestamp}`);
+  const reportTitle = `Run by: ${STUDENT_ID} | ${runTimestamp} | consolidated-3browsers`;
+  const pwCli = path.join(ROOT_DIR, 'node_modules', '@playwright', 'test', 'cli.js');
+  const specArgs = specs.map((s) => s.specPath);
+  const projectArgs = browsers.map((b) => `--project=${b}`);
+
+  console.log(`\n[consolidated] Running ${specArgs.length} specs x ${browsers.length} browsers -> ${reportDir}`);
+
+  return new Promise((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [pwCli, 'test', ...specArgs, ...projectArgs],
+      {
+        cwd: ROOT_DIR,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          SKIP_WEBSERVER: '1',
+          RUN_TIMESTAMP: runTimestamp,
+          REPORT_DIR: reportDir,
+          PLAYWRIGHT_HTML_OUTPUT_DIR: reportDir,
+          PLAYWRIGHT_HTML_TITLE: reportTitle,
+        },
+      }
+    );
+
+    child.on('close', (code) => {
+      resolve({
+        reportDir,
+        runTimestamp,
+        exitCode: code ?? 1,
+      });
+    });
+  });
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
 
@@ -259,6 +301,16 @@ async function main() {
     const specs = discoverSpecs(opts.features);
     if (specs.length === 0) {
       console.log('[matrix] No matching *.spec.js files found in tests/. Nothing to run.');
+      return;
+    }
+
+    if (opts.consolidated) {
+      const result = await runPlaywrightConsolidated(specs, opts.browsers);
+      console.log(`\n=== Consolidated Summary ===`);
+      console.log(`- consolidated-3browsers | exit=${result.exitCode} | ${result.reportDir}`);
+      if (result.exitCode !== 0) {
+        process.exitCode = 1;
+      }
       return;
     }
 

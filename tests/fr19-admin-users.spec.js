@@ -112,11 +112,22 @@ async function loginToWebAdmin(page, email, password) {
 
   const loginResp = await loginRespPromise;
   expect(loginResp.status()).toBe(200);
+  const loginBody = await loginResp.json();
   const usersResp = await usersRespPromise;
-  expect(usersResp.status()).toBe(200);
+  expect([200, 304]).toContain(usersResp.status());
+  let usersList;
+  if (usersResp.status() === 200) {
+    usersList = await usersResp.json();
+  } else {
+    const apiUsersRes = await page.request.get(`${API_URL}/api/admin/users`, {
+      headers: { Authorization: `Bearer ${loginBody.token}` },
+    });
+    expect(apiUsersRes.status()).toBe(200);
+    usersList = await apiUsersRes.json();
+  }
   return {
-    loginBody: await loginResp.json(),
-    usersList: await usersResp.json(),
+    loginBody,
+    usersList,
   };
 }
 
@@ -267,7 +278,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           await expect(
             phoneCell,
             'BUG-FR19-02: Expected Số ĐT cell to display saved user phone from GET /api/admin/users'
-          ).toContainText(tc.profile_update.phone);
+          ).toContainText(tc.profile_update.phone, { timeout: 2000 });
           return;
         }
 
@@ -281,7 +292,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           );
           createdIds.push(tempUser.id);
 
-          await loginToWebAdmin(page, adminCreds.email, adminCreds.password);
+          const { loginBody } = await loginToWebAdmin(page, adminCreds.email, adminCreds.password);
           await openUsersTab(page, tc.nav_label);
 
           const targetRow = getUserRowByExactEmail(page, tempUser.email);
@@ -307,7 +318,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           const delResp = await delRespPromise;
           expect(delResp.status()).toBe(tc.expected_delete_status);
           const refreshResp = await refreshUsersPromise;
-          expect(refreshResp.status()).toBe(200);
+          expect([200, 304]).toContain(refreshResp.status());
 
           await expect(getUserRowByExactEmail(page, tempUser.email)).toHaveCount(0);
 
@@ -317,8 +328,12 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           );
           await page.reload();
           const reloadUsersResp = await reloadUsersPromise;
-          expect(reloadUsersResp.status()).toBe(200);
-          const postReloadUsers = await reloadUsersResp.json();
+          expect([200, 304]).toContain(reloadUsersResp.status());
+          const dbCheckRes = await request.get(`${API_URL}/api/admin/users`, {
+            headers: { Authorization: `Bearer ${loginBody.token}` },
+          });
+          expect(dbCheckRes.status()).toBe(200);
+          const postReloadUsers = await dbCheckRes.json();
           expect(postReloadUsers.some((u) => u.id === tempUser.id)).toBe(false);
 
           await openUsersTab(page, tc.nav_label);
@@ -341,7 +356,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           await expect(
             selfDeleteBtn,
             'BUG-FR19-01: Xóa button must be disabled for currently logged-in admin account'
-          ).toBeDisabled();
+          ).toBeDisabled({ timeout: 2000 });
           return;
         }
 
@@ -561,7 +576,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
             await expect(
               rowCheckboxes.nth(i),
               `BUG-FR19-05: Expected row checkbox #${i} to be checked when header select-all is checked`
-            ).toBeChecked();
+            ).toBeChecked({ timeout: 1500 });
           }
           return;
         }
@@ -574,21 +589,21 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           await expect.soft(
             page.locator('h1'),
             'BUG-FR19-06 (FR-21): Admin Login page must have exactly 1 <h1> heading'
-          ).toHaveCount(tc.expected_h1_count);
+          ).toHaveCount(tc.expected_h1_count, { timeout: 1000 });
 
           const emailInput = page.getByPlaceholder('Email');
           // FR-22: Email input must have type="email"
           await expect.soft(
             emailInput,
             'BUG-FR19-06 (FR-22): Admin Email input must have type="email"'
-          ).toHaveAttribute('type', tc.expected_email_type);
+          ).toHaveAttribute('type', tc.expected_email_type, { timeout: 1000 });
 
           // FR-21: Vietnamese consistency on submit button
           const formSubmitBtn = page.locator('form button');
           await expect.soft(
             formSubmitBtn,
             'BUG-FR19-06 (FR-21): Admin Login button should use Vietnamese label instead of "Login"'
-          ).toContainText(/đăng nhập/i);
+          ).toContainText(/đăng nhập/i, { timeout: 1000 });
 
           // FR-22: Error message must appear inline ABOVE submit button (not alert())
           let alertDialogFired = false;
@@ -610,7 +625,7 @@ test.describe('FR-19 Admin User Management Suite (Human-Reviewed)', () => {
           await expect.soft(
             inlineError,
             `BUG-FR19-06 (FR-22): Expected inline error above submit button instead of blocking alert() (alertFired=${alertDialogFired})`
-          ).toBeVisible({ timeout: 3000 });
+          ).toBeVisible({ timeout: 1500 });
           return;
         }
 

@@ -14,6 +14,7 @@
     "test:firefox": "playwright test --project=firefox",
     "test:webkit": "playwright test --project=webkit",
     "test:matrix": "node scripts/run_matrix.mjs",
+    "test:consolidated": "node scripts/run_matrix.mjs --consolidated",
     "check:servers": "node scripts/run_matrix.mjs --check-servers"
   },
   "devDependencies": {
