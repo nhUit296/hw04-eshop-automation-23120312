@@ -1,0 +1,186 @@
+{
+  "feature_id": "FR-08",
+  "feature_name": "Checkout (Thanh toán)",
+  "student_id": "23120312",
+  "author_agent": "fr08-author",
+  "deliverables": {
+    "external_data": "data/fr08_checkout.json",
+    "stage_1_raw_ai": "stages/fr08/v1_ai_draft.spec.js",
+    "stage_2_datadriven": "stages/fr08/v2_datadriven.spec.js",
+    "stage_3_human_reviewed": "stages/fr08/v3_human_reviewed.spec.js",
+    "audit_record": "audit/fr08_audit.json"
+  },
+  "step_by_step_prompts": [
+    {
+      "stage": "v1_ai_draft",
+      "prompt": "Generate a Playwright E2E test suite for EShop FR-08 (Checkout) on http://localhost:5173 covering unauthenticated checkout block, single-item checkout happy path, coupon application (SAVE10), and non-editable total check."
+    },
+    {
+      "stage": "v2_datadriven",
+      "prompt": "Refactor the FR-08 Playwright script to be fully data-driven using an external JSON file data/fr08_checkout.json with >= 14 test cases (no inline test data arrays), include >= 3 distinct Playwright assertion patterns, and attach student metadata annotations (Run by: 23120312)."
+    },
+    {
+      "stage": "v3_human_reviewed",
+      "prompt": "Inspect sut/SRS.md, sut/api_specification.md, frontend-web/src/pages/Login.jsx, ProductDetail.jsx, Cart.jsx, Checkout.jsx, CartContext.jsx, and backend/server.js to audit and fix all brittle locators, React state lifecycle pitfalls, dialog timing, and multi-browser isolation gaps in v2 while strictly asserting SRS FR-08, FR-09, FR-21, and FR-23 rules so genuine SUT bugs fail loudly."
+    }
+  ],
+  "stage_evolution_and_fixes": [
+    {
+      "issue_id": "FIX-01",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Login helper used input[type=\"email\"], input[type=\"password\"], and button \"Đăng nhập\" in v1, and getByLabel(\"Username\") in v2.",
+      "human_fix": "Used scoped form.locator('input').nth(0/1), getByRole('button', { name: 'Sign In' }), waitForResponse('/api/login'), and header \"Chào,\" visibility check.",
+      "why_ai_missed_it": "model_limitations + feature_characteristics: LLM assumed semantic HTML5 attributes and Vietnamese button text per SRS FR-02/FR-21, whereas Login.jsx actually renders unlinked <label> tags (no htmlFor), type=\"text\" on both inputs, and English button text \"Sign In\"."
+    },
+    {
+      "issue_id": "FIX-02",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Used page.goto('/checkout') and page.goto('/cart') after adding products to cart.",
+      "human_fix": "Navigated via client-side React Router links (header EShop -> Xem chi tiết -> Giỏ hàng -> Tiến hành thanh toán) to preserve React state.",
+      "why_ai_missed_it": "feature_characteristics + model_limitations: CartContext.jsx stores cart solely in React useState([]) without localStorage persistence, so full page reloads via page.goto() reset cart to []."
+    },
+    {
+      "issue_id": "FIX-03",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Clicked \"Thêm vào giỏ hàng\" once on ProductDetail.jsx and waited via arbitrary page.waitForTimeout(500).",
+      "human_fix": "Clicked until \"Đã thêm\" button state appears (handling ProductDetail.jsx clickCount === 0 first-click swallow quirk cleanly without sleep).",
+      "why_ai_missed_it": "prompt_quality + feature_characteristics: Initial prompts did not describe ProductDetail.jsx's hidden clickCount === 0 bug on lines 22-25, which silently ignores the first click."
+    },
+    {
+      "issue_id": "FIX-04",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Asserted HTTP 201 and redirect to /orders after checkout, and used raw CSS selector button.bg-green-600.",
+      "human_fix": "Verified POST /api/checkout returns 200 with orderId, checked \"Thanh toán thành công!\" on /checkout and GET /api/orders/my-orders persistence, and used accessible getByRole('button', { name: 'Xác Nhận Thanh Toán' }).",
+      "why_ai_missed_it": "model_limitations: LLM hallucinated conventional REST 201 Created and /orders redirect instead of inspecting Checkout.jsx lines 45-76 and server.js lines 297-309."
+    },
+    {
+      "issue_id": "FIX-05",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Omitted page.once('dialog') listener before clicking unauthenticated \"Tiến hành thanh toán\" on Cart.jsx.",
+      "human_fix": "Registered page.once('dialog', ...) prior to click, capturing and verifying \"Bạn cần đăng nhập để thanh toán!\" before /login redirect.",
+      "why_ai_missed_it": "feature_characteristics: Cart.jsx line 13 triggers a synchronous window.alert() before navigate('/login'), which blocks or auto-dismisses without verifying text unless registered pre-click."
+    },
+    {
+      "issue_id": "FIX-06",
+      "stage_introduced": "v1_ai_draft",
+      "stage_fixed": "v3_human_reviewed",
+      "what_ai_got_wrong": "Used hardcoded inline data in v1 and shared test@eshop.com across coupon checkout runs.",
+      "human_fix": "Externalized 17 scenarios into data/fr08_checkout.json, registered isolated ephemeral users via POST /api/register per state-mutating case, and used locale-agnostic regexes for toLocaleString() formatting across Chromium/Firefox/WebKit.",
+      "why_ai_missed_it": "prompt_quality: Stage 1 prompt did not require cross-browser DB isolation (SAVE10 has max_uses_per_user=1) or external dataset separation."
+    }
+  ],
+  "assertion_patterns_used": [
+    "expect(page).toHaveURL(...)",
+    "expect(locator).toBeVisible()",
+    "expect(locator).toContainText(...)",
+    "expect(locator).toHaveCount(...)",
+    "expect(locator).not.toBeEditable() / expect(locator).toBeDisabled()",
+    "expect(locator).toHaveValue(...)",
+    "expect(computedRgb.b).toBeGreaterThan(computedRgb.g)",
+    "expect(apiResponse.status()).toBe(...) & expect(order.total_amount).toBe(...)"
+  ],
+  "test_case_count": 17,
+  "test_cases": [
+    { "case_id": "FR08-TC-01", "category": "negative", "expected_sut_result": "PASS", "title": "Unauthenticated cart checkout triggers login alert and redirects to /login" },
+    { "case_id": "FR08-TC-02", "category": "negative", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Unauthenticated direct navigation to /checkout must redirect to /login" },
+    { "case_id": "FR08-TC-03", "category": "positive", "expected_sut_result": "PASS", "title": "Authenticated single-item checkout displays item, submits order, and persists pending order" },
+    { "case_id": "FR08-TC-04", "category": "positive", "expected_sut_result": "PASS", "title": "Authenticated multi-item checkout displays all items, quantities, and auto-calculated sum" },
+    { "case_id": "FR08-TC-05", "category": "security_ui", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Checkout total amount auto-calculates and must NOT be editable directly by user" },
+    { "case_id": "FR08-TC-06", "category": "security_api", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Backend POST /api/checkout must compute total server-side and ignore tampered total_amount=1" },
+    { "case_id": "FR08-TC-07", "category": "state_transition", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Shopping cart must be cleared automatically after successful checkout" },
+    { "case_id": "FR08-TC-08", "category": "negative", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Authenticated user with empty cart is guarded from submitting checkout order" },
+    { "case_id": "FR08-TC-09", "category": "positive", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Applying percent coupon SAVE10 (10%) yields 400,000 VND discount and 3,600,000 VND final total" },
+    { "case_id": "FR08-TC-10", "category": "positive", "expected_sut_result": "PASS", "title": "Applying fixed coupon BIGBUY (50,000 VND) reduces total and completes checkout" },
+    { "case_id": "FR08-TC-11", "category": "negative", "expected_sut_result": "PASS", "title": "Applying expired coupon EXPIRED displays expiration error and applies no discount" },
+    { "case_id": "FR08-TC-12", "category": "negative", "expected_sut_result": "PASS", "title": "Applying non-existent coupon NOPE2026 shows not-found error and preserves order total" },
+    { "case_id": "FR08-TC-13", "category": "boundary", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Coupon SAVE10 enforces min_order_amount=300,000 VND (rejects 299,999 and accepts 300,000)" },
+    { "case_id": "FR08-TC-14", "category": "state_transition", "expected_sut_result": "PASS", "title": "Coupon SAVE10 (max_uses_per_user=1) blocks reuse on second checkout by same user" },
+    { "case_id": "FR08-TC-15", "category": "ui_contract", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Checkout page enforces ₫ currency formatting and single <h1> heading (FR-21)" },
+    { "case_id": "FR08-TC-16", "category": "ui_contract", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Checkout subpage displays breadcrumb navigation per SRS FR-23" },
+    { "case_id": "FR08-TC-17", "category": "ui_contract", "expected_sut_result": "FAIL_EXPOSES_BUG", "title": "Checkout positive submit button uses blue color scheme instead of green per SRS FR-21" }
+  ],
+  "genuine_sut_bugs_exposed": [
+    {
+      "bug_id": "SUT-FR08-01",
+      "case_id": "FR08-TC-02",
+      "srs_ref": "FR-08",
+      "location": "frontend-web/src/pages/Checkout.jsx:7-150",
+      "summary": "Unauthenticated direct access to /checkout is not blocked or redirected to /login."
+    },
+    {
+      "bug_id": "SUT-FR08-02",
+      "case_id": "FR08-TC-05",
+      "srs_ref": "FR-08",
+      "location": "frontend-web/src/pages/Checkout.jsx:93-102",
+      "summary": "Total payment amount is rendered as an editable <input type=\"number\"> allowing users to type any arbitrary amount."
+    },
+    {
+      "bug_id": "SUT-FR08-03",
+      "case_id": "FR08-TC-06",
+      "srs_ref": "FR-08",
+      "location": "backend/server.js:297-309",
+      "summary": "POST /api/checkout blindly persists client-supplied req.body.total_amount (e.g. total_amount=1) instead of recalculating from cart items on server."
+    },
+    {
+      "bug_id": "SUT-FR08-04",
+      "case_id": "FR08-TC-07",
+      "srs_ref": "FR-08",
+      "location": "frontend-web/src/pages/Checkout.jsx:40-66",
+      "summary": "Checkout.jsx imports clearCart() on line 8 but never calls clearCart() after successful checkout, leaving purchased items in cart."
+    },
+    {
+      "bug_id": "SUT-FR08-05",
+      "case_id": "FR08-TC-08",
+      "srs_ref": "FR-08",
+      "location": "frontend-web/src/pages/Checkout.jsx:78-149",
+      "summary": "Empty cart is not guarded on /checkout; authenticated user with 0 items sees an active \"Xác Nhận Thanh Toán\" button and can submit a 0 ₫ order."
+    },
+    {
+      "bug_id": "SUT-FR08-06",
+      "case_id": "FR08-TC-09",
+      "srs_ref": "FR-09",
+      "location": "backend/server.js:398-401, 418-421",
+      "summary": "Percent coupon discount computes Math.floor(total_amount * (1 - coupon.discount_value)) instead of total_amount * discount_value / 100, turning SAVE10 (10%) into a -900% charge multiplier."
+    },
+    {
+      "bug_id": "SUT-FR08-07",
+      "case_id": "FR08-TC-13",
+      "srs_ref": "FR-09 C3",
+      "location": "backend/server.js:379",
+      "summary": "Minimum order amount validation uses strict '>' (total_amount > coupon.min_order_amount) instead of '>=', wrongly rejecting orders equal to 300,000 ₫."
+    },
+    {
+      "bug_id": "SUT-FR08-08",
+      "case_id": "FR08-TC-15",
+      "srs_ref": "FR-21",
+      "location": "frontend-web/src/pages/Checkout.jsx:80",
+      "summary": "Checkout page uses <h2>Xác Nhận Đơn Hàng</h2> with zero <h1> elements instead of the required single <h1> heading."
+    },
+    {
+      "bug_id": "SUT-FR08-09",
+      "case_id": "FR08-TC-16",
+      "srs_ref": "FR-23",
+      "location": "frontend-web/src/pages/Checkout.jsx:78-149",
+      "summary": "Checkout subpage omits required breadcrumb navigation."
+    },
+    {
+      "bug_id": "SUT-FR08-10",
+      "case_id": "FR08-TC-17",
+      "srs_ref": "FR-21",
+      "location": "frontend-web/src/pages/Checkout.jsx:145",
+      "summary": "Positive submit button \"Xác Nhận Thanh Toán\" is styled green (bg-green-600) instead of blue."
+    },
+    {
+      "bug_id": "SUT-FR06-01",
+      "case_id": "Helper workaround in v3",
+      "srs_ref": "FR-06",
+      "location": "frontend-web/src/pages/ProductDetail.jsx:22-25",
+      "summary": "Add-to-cart button ignores first click when clickCount === 0, requiring two clicks to add an item."
+    }
+  ]
+}
