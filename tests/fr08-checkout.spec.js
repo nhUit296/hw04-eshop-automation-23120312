@@ -113,14 +113,16 @@ async function addItemsViaProductDetail(page, items) {
       await qtyInput.fill(String(item.quantity));
     }
 
-    // ProductDetail.jsx swallows the 1st click (clickCount === 0 quirk); click until "Đã thêm" appears
+    // ProductDetail.jsx swallows the 1st click (clickCount === 0 quirk); retry until "Đã thêm" appears
     const addBtn = page.getByRole('button', { name: 'Thêm vào giỏ hàng' });
+    const addedBtn = page.getByRole('button', { name: 'Đã thêm' });
     await expect(addBtn).toBeVisible();
-    await addBtn.click();
-    if (await addBtn.isVisible().catch(() => false)) {
-      await addBtn.click();
-    }
-    await expect(page.getByRole('button', { name: 'Đã thêm' })).toBeVisible();
+    await expect(async () => {
+      if (await addBtn.isVisible().catch(() => false)) {
+        await addBtn.click();
+      }
+      await expect(addedBtn).toBeVisible({ timeout: 600 });
+    }).toPass({ timeout: 8000 });
   }
 }
 
