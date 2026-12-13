@@ -159,7 +159,7 @@ function discoverSpecs(featureFilter) {
     .sort()
     .map((file) => ({
       feature: file.replace(/\.spec\.(js|ts|mjs|cjs)$/i, ''),
-      specPath: path.join('tests', file),
+      specPath: `tests/${file}`,
     }));
 
   if (!featureFilter || featureFilter.length === 0) {
