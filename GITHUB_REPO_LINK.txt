@@ -1,0 +1,42 @@
+Student Name: Thach Nhu
+Student ID: 23120312
+Course / Lab: HW04 — EShop Automated E2E Testing (Playwright Multi-Browser)
+
+GitHub Repository URL:
+https://github.com/nhUit296/hw04-eshop-automation-23120312
+
+GitHub Issues URL (25 Deduplicated Verified SUT Bugs: #1 - #25):
+https://github.com/nhUit296/hw04-eshop-automation-23120312/issues
+
+Demo Video Link (Unlisted YouTube):
+[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]
+
+Playwright HTML Reports (all verified with "Run by: 23120312" + ISO-8601 timestamp):
+- Consolidated (3 Browsers, 150 runs: 78 pass / 72 fail):
+  reports/consolidated-3browsers-2026-12-13T16-32-23.411Z/index.html
+- FR-02 Login & Account Lockout (Chromium | 17: 10 pass / 7 fail):
+  reports/fr02-login-chromium-2026-12-13T16-08-55.196Z/index.html
+- FR-02 Login & Account Lockout (Firefox | 17: 10 pass / 7 fail):
+  reports/fr02-login-firefox-2026-12-13T16-09-24.741Z/index.html
+- FR-02 Login & Account Lockout (WebKit | 17: 10 pass / 7 fail):
+  reports/fr02-login-webkit-2026-12-13T16-11-02.855Z/index.html
+- FR-08 Checkout & Coupons (Chromium | 17: 7 pass / 10 fail):
+  reports/fr08-checkout-chromium-2026-12-13T16-23-19.835Z/index.html
+- FR-08 Checkout & Coupons (Firefox | 17: 7 pass / 10 fail):
+  reports/fr08-checkout-firefox-2026-12-13T16-46-14.139Z/index.html
+- FR-08 Checkout & Coupons (WebKit | 17: 7 pass / 10 fail):
+  reports/fr08-checkout-webkit-2026-12-13T16-27-57.583Z/index.html
+- FR-19 Admin User Management (Chromium | 16: 9 pass / 7 fail):
+  reports/fr19-admin-users-chromium-2026-12-13T16-29-45.355Z/index.html
+- FR-19 Admin User Management (Firefox | 16: 9 pass / 7 fail):
+  reports/fr19-admin-users-firefox-2026-12-13T16-30-13.029Z/index.html
+- FR-19 Admin User Management (WebKit | 16: 9 pass / 7 fail):
+  reports/fr19-admin-users-webkit-2026-12-13T16-31-42.393Z/index.html
+
+Key Deliverables & Reports:
+- Main Report (MD / PDF): docs/MAIN_REPORT.md | docs/MAIN_REPORT.pdf
+- Bug Report (MD / PDF): docs/BUG_REPORT.md | docs/BUG_REPORT.pdf
+- AI Critique & Audit Report (MD / PDF): docs/AI_CRITIQUE_AND_AUDIT_REPORT.md | docs/AI_CRITIQUE_AND_AUDIT_REPORT.pdf
+- Demo Video Guide (Vietnamese): docs/DEMO_VIDEO_GUIDE_VI.md
+- Reusable Agent Skill: agent-skill/eshop-playwright-testgen/SKILL.md
+- Git Commit History Log: git_commit_log.txt
