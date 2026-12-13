@@ -3,9 +3,9 @@
 - **Student:** Thach Nhu (`23120312`)
 - **GitHub Repository:** [https://github.com/nhUit296/hw04-eshop-automation-23120312](https://github.com/nhUit296/hw04-eshop-automation-23120312)
 - **GitHub Issues (25 Verified SUT Bugs):** [https://github.com/nhUit296/hw04-eshop-automation-23120312/issues](https://github.com/nhUit296/hw04-eshop-automation-23120312/issues)
-- **Demo Video Link (Unlisted YouTube):** `[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]`
-
-> **Note on Updating Demo Video & Score to 100:** Once the unlisted YouTube demo video is recorded following [docs/DEMO_VIDEO_GUIDE_VI.md](docs/DEMO_VIDEO_GUIDE_VI.md), replace `[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]` above (and in `GITHUB_REPO_LINK.txt`) with your YouTube URL, update the Demo Video row below from `0` to `15` and Total from `85` to `100`, push to `main`, refresh `git_commit_log.txt`, and rename/repackage the zip as `23120312_HW04_AI_Automation_100.zip`.
+- **Demo Video Link (Unlisted YouTube):** Not submitted (Student opted out of Task 2 Demo Video — 0 / 15 self-assessed points)
+- **Self-Assessed Grade:** **85 / 100** (`25 + 25 + 25 + 0 + 10 = 85`)
+- **Submission Archive:** `23120312_HW04_AI_Automation_085.zip`
 
 ---
 
@@ -22,7 +22,7 @@
 | **Browser Runs Archived** | **10** | `9` individual `feature x browser` HTML reports + `1` consolidated 3-browser HTML report under `reports/` |
 | **Deduplicated SUT Bugs** | **25** | `8` (`FR-02`) + `10` (`FR-08`/`FR-09`) + `1` (`FR-06` blocker) + `6` (`FR-19`) — filed as GitHub Issues `#1`–`#25` |
 | **GitHub Repository** | Live | [https://github.com/nhUit296/hw04-eshop-automation-23120312](https://github.com/nhUit296/hw04-eshop-automation-23120312) |
-| **Demo Video Link** | Pending | `[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]` |
+| **Demo Video Link** | Not submitted | Not submitted (Student opted out of Task 2 Demo Video — 0 / 15 self-assessed points) |
 
 ---
 
@@ -33,9 +33,9 @@
 | 1 | **Automated Playwright Suites, External Data-Driven Design, >= 3 Assertion Patterns & 3-Browser Matrix** | 25 | **25** | 3 suites (`tests/fr02-login.spec.js`, `tests/fr08-checkout.spec.js`, `tests/fr19-admin-users.spec.js`), 50 external cases (`data/*.json`), 5–8 assertion patterns, 10 HTML reports stamped `Run by: 23120312` + ISO-8601 timestamp (`150` runs: `78` pass / `72` fail). |
 | 2 | **AI Workflow Evolution (Stage 1 -> Stage 2 -> Stage 3), Human Audit & AI Critique / Audit Report** | 25 | **25** | Sequential 3-stage Git history (`12` commits modifying `tests/*.spec.js`), `audit/fr02_audit.json`, `audit/fr08_audit.json`, `audit/fr19_audit.json`, `docs/MAIN_REPORT.pdf`, and `docs/AI_CRITIQUE_AND_AUDIT_REPORT.pdf` (242-word critique + full AI Audit table). |
 | 3 | **Genuine SUT Bug Discovery, Deduplication & GitHub Issues Tracker** | 25 | **25** | **25** deduplicated genuine SUT defects (`3` Critical, `5` High, `9` Medium, `8` Low) filed as GitHub Issues `#1`–`#25` with embedded raw screenshot evidence (`screenshots/bugs/*.png` & report traces) and `docs/BUG_REPORT.pdf`. |
-| 4 | **Demo Video (5-Min Vietnamese Walkthrough, Terminal Identity + Live Playwright Run)** | 15 | **0** | `[Demo Video pending recording]` — Complete Vietnamese 5-minute narration script and commands prepared in [docs/DEMO_VIDEO_GUIDE_VI.md](docs/DEMO_VIDEO_GUIDE_VI.md). Paste link & update to `15` (`100` total) once recorded. |
+| 4 | **Demo Video (5-Min Vietnamese Walkthrough, Terminal Identity + Live Playwright Run)** | 15 | **0** | Not submitted (Student opted out of Task 2 Demo Video — 0 / 15 self-assessed points). |
 | 5 | **Reusable Agent Skill (`SKILL.md`, Generator Script, Design Guide, Sample Output)** | 10 | **10** | Packaged in `agent-skill/eshop-playwright-testgen/` (`SKILL.md`, `scripts/generate_e2e_tests.py`), `agent-skill/DESIGN_AND_SKILL_GUIDE.md`, and `agent-skill/sample_fr02_*`. |
-| | **TOTAL** | **100** | **85** | **`25 + 25 + 25 + 0 [Demo Video pending recording] + 10 = 85`** *(Updates to `100` upon Demo Video submission)* |
+| | **TOTAL** | **100** | **85** | **`25 + 25 + 25 + 0 + 10 = 85`** — Submission archive: `23120312_HW04_AI_Automation_085.zip` |
 
 ---
 
@@ -90,7 +90,6 @@ npx playwright show-report reports/consolidated-3browsers-2026-12-13T16-32-23.41
 - **Main Report:** [`docs/MAIN_REPORT.md`](docs/MAIN_REPORT.md) | [`docs/MAIN_REPORT.pdf`](docs/MAIN_REPORT.pdf)
 - **Bug Report:** [`docs/BUG_REPORT.md`](docs/BUG_REPORT.md) | [`docs/BUG_REPORT.pdf`](docs/BUG_REPORT.pdf)
 - **AI Critique & Audit Report:** [`docs/AI_CRITIQUE_AND_AUDIT_REPORT.md`](docs/AI_CRITIQUE_AND_AUDIT_REPORT.md) | [`docs/AI_CRITIQUE_AND_AUDIT_REPORT.pdf`](docs/AI_CRITIQUE_AND_AUDIT_REPORT.pdf)
-- **Demo Video Guide (VI):** [`docs/DEMO_VIDEO_GUIDE_VI.md`](docs/DEMO_VIDEO_GUIDE_VI.md)
 - **Stage Audits:** [`audit/fr02_audit.json`](audit/fr02_audit.json), [`audit/fr08_audit.json`](audit/fr08_audit.json), [`audit/fr19_audit.json`](audit/fr19_audit.json)
 - **Agent Skill:** [`agent-skill/eshop-playwright-testgen/SKILL.md`](agent-skill/eshop-playwright-testgen/SKILL.md), [`agent-skill/DESIGN_AND_SKILL_GUIDE.md`](agent-skill/DESIGN_AND_SKILL_GUIDE.md)
 - **Evidence Screenshots:** `screenshots/bugs/` (`72` failure PNGs), `screenshots/github_issues_list.png`, `screenshots/github_issue_detail_14.png`, `screenshots/playwright_html_report_consolidated.png`

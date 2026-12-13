@@ -4,7 +4,8 @@
 - **Course / Lab:** Software Testing — HW04: AI-Assisted Automated E2E Testing (Playwright)
 - **GitHub Repository:** [https://github.com/nhUit296/hw04-eshop-automation-23120312](https://github.com/nhUit296/hw04-eshop-automation-23120312)
 - **GitHub Issues (25 Verified SUT Bugs):** [https://github.com/nhUit296/hw04-eshop-automation-23120312/issues](https://github.com/nhUit296/hw04-eshop-automation-23120312/issues)
-- **Demo Video Link:** `[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]`
+- **Demo Video Link:** Not submitted (Student opted out of Task 2 Demo Video — 0 / 15 self-assessed points)
+- **Self-Assessed Grade:** **85 / 100** (`25 + 25 + 25 + 0 + 10 = 85`; submission archive: `23120312_HW04_AI_Automation_085.zip`)
 
 ---
 

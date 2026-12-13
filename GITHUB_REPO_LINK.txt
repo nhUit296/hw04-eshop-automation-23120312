@@ -9,7 +9,7 @@ GitHub Issues URL (25 Deduplicated Verified SUT Bugs: #1 - #25):
 https://github.com/nhUit296/hw04-eshop-automation-23120312/issues
 
 Demo Video Link (Unlisted YouTube):
-[PENDING_USER_RECORDING — see docs/DEMO_VIDEO_GUIDE_VI.md]
+Not submitted (Student opted out of Task 2 Demo Video — 0 / 15 self-assessed points)
 
 Playwright HTML Reports (all verified with "Run by: 23120312" + ISO-8601 timestamp):
 - Consolidated (3 Browsers, 150 runs: 78 pass / 72 fail):
@@ -37,6 +37,5 @@ Key Deliverables & Reports:
 - Main Report (MD / PDF): docs/MAIN_REPORT.md | docs/MAIN_REPORT.pdf
 - Bug Report (MD / PDF): docs/BUG_REPORT.md | docs/BUG_REPORT.pdf
 - AI Critique & Audit Report (MD / PDF): docs/AI_CRITIQUE_AND_AUDIT_REPORT.md | docs/AI_CRITIQUE_AND_AUDIT_REPORT.pdf
-- Demo Video Guide (Vietnamese): docs/DEMO_VIDEO_GUIDE_VI.md
 - Reusable Agent Skill: agent-skill/eshop-playwright-testgen/SKILL.md
 - Git Commit History Log: git_commit_log.txt
