@@ -1,0 +1,167 @@
+{
+  "feature": "FR-02: Login and Account Lockout",
+  "studentId": "23120312",
+  "deliverables": {
+    "dataFile": "data/fr02_login.json",
+    "stage1Draft": "stages/fr02/v1_ai_draft.spec.js",
+    "stage2Refactored": "stages/fr02/v2_datadriven.spec.js",
+    "stage3Final": "stages/fr02/v3_human_reviewed.spec.js"
+  },
+  "promptHistory": [
+    {
+      "stage": "Stage 1 (v1_ai_draft.spec.js)",
+      "promptSummary": "Generate an initial Playwright E2E test suite for EShop FR-02 (Login & Account Lockout) based on sut/SRS.md covering valid login, invalid login, and 3-attempt lockout.",
+      "promptWeaknesses": [
+        "Did not require external data-driven JSON/CSV separation.",
+        "Did not supply actual frontend JSX DOM (Login.jsx) or backend implementation (server.js), causing naive assumptions about label associations, input types, and button text.",
+        "Did not enforce per-test isolated user registration or explicit API/network synchronization."
+      ]
+    },
+    {
+      "stage": "Stage 2 (v2_datadriven.spec.js)",
+      "promptSummary": "Refactor v1 to extract all test cases into external data/fr02_login.json, cover >= 14 FR-02 and SRS FR-21..24 scenarios, attach Run by: 23120312 + ISO timestamp annotations, and enforce >= 3 distinct Playwright assertion patterns.",
+      "promptWeaknesses": [
+        "Prompt improved data-driven structure and assertion variety, but still relied on assumed SRS locators (getByLabel, 'Đăng nhập' button) and arbitrary waitForTimeout sleeps instead of inspecting actual rendered DOM and SQLite timing."
+      ]
+    },
+    {
+      "stage": "Stage 3 (v3_human_reviewed.spec.js)",
+      "promptSummary": "Audit v2 against frontend-web/src/pages/Login.jsx, frontend-web/src/context/AuthContext.jsx, frontend-web/src/App.jsx, backend/server.js, and playwright.config.js. Replace fragile locators with scoped resilient locators, eliminate waitForTimeout sleeps using waitForResponse/waitForRequest/expect.poll, isolate all lockout/wrong-password tests with ephemeral users via /api/register + cleanup, and ensure true SRS FR-02 & FR-21..24 bugs fail loudly without timing out.",
+      "outcome": "Resolved all test-script fragilities while preserving strict SRS assertions that expose 7 genuine frontend/backend SUT defects."
+    }
+  ],
+  "aiGapsAndFixes": [
+    {
+      "id": "GAP-01",
+      "stageTransition": "v1 -> v2",
+      "issue": "Inline hardcoded test data array inside .spec.js with only 5 basic scenarios.",
+      "rootCauseCategory": "prompt_quality",
+      "why": "Initial Stage 1 prompt asked for quick E2E coverage without requiring external dataset separation or equivalence-partition/boundary/UI/security matrix.",
+      "fixApplied": "Extracted 17 structured cases into data/fr02_login.json and refactored .spec.js to iterate dynamically with dual-path resolution supporting both stages/fr02/ and tests/."
+    },
+    {
+      "id": "GAP-02",
+      "stageTransition": "v1/v2 -> v3",
+      "issue": "Unlinked <label> tags and mismatched DOM attributes broke naive getByLabel('Email') and getByRole('button', { name: 'Đăng nhập' }) locators on every test.",
+      "rootCauseCategory": "model_limitation_and_missing_dom_context",
+      "why": "AI inferred semantic accessible HTML from SRS.md, whereas Login.jsx renders <label>Username</label> without htmlFor, both inputs as type='text', and submit button text 'Sign In'. When setup locators assume the fixed DOM, even positive login tests fail before asserting feature logic.",
+      "fixApplied": "Switched interaction locators to scoped structural selectors (form input.nth(0), form input.nth(1), form button[type='submit']) and isolated all SRS DOM rules into explicit contract assertions (FR02-TC15, FR02-TC16)."
+    },
+    {
+      "id": "GAP-03",
+      "stageTransition": "v1 -> v3",
+      "issue": "Lockout tests targeted seeded test@eshop.com, poisoning subsequent tests and cross-browser runs.",
+      "rootCauseCategory": "feature_characteristic",
+      "why": "Account lockout mutates persistent SQLite state (login_attempts, locked_until). Running Chromium, Firefox, and WebKit against shared test@eshop.com locks out positive login tests in later cases or browsers.",
+      "fixApplied": "Registered unique ephemeral users via POST /api/register (keyed by browserName, caseId, timestamp, and random suffix) for all wrong-password/lockout cases and deleted them in finally via DELETE /api/admin/users/:id."
+    },
+    {
+      "id": "GAP-04",
+      "stageTransition": "v1/v2 -> v3",
+      "issue": "Arbitrary waitForTimeout sleeps and unverified SQLite async write timing in server.js.",
+      "rootCauseCategory": "feature_characteristic_and_model_limitation",
+      "why": "server.js responds 401 before waiting on db.run UPDATE login_attempts callback; fixed sleeps either waste runtime or race under load. Meanwhile playwright.config.js sets a 30s per-test timeout and 10s expect timeout, so multiple failing soft web-first assertions with default 10s timeouts would exceed 30s.",
+      "fixApplied": "Replaced all waitForTimeout calls with waitForResponse('/api/login'), waitForRequest('/api/users/me'), and short expect.poll queries against /api/admin/users; used 1s explicit timeouts on multi-check soft SRS UI assertions so failures report fast without hitting the 30s test timeout."
+    },
+    {
+      "id": "GAP-05",
+      "stageTransition": "v1 -> v3",
+      "issue": "AI expected UI error div to display backend 403 lockout text verbatim ('Tài khoản đã bị khóa').",
+      "rootCauseCategory": "model_limitation_and_missing_dom_context",
+      "why": "Login.jsx catch block ignores err.response.data.error and always sets static message 'Đăng nhập thất bại. Vui lòng kiểm tra lại.'.",
+      "fixApplied": "Separated API response assertion (HTTP 403 and error containing 'Tài khoản đã bị khóa') from UI error banner assertion ('Đăng nhập thất bại') in FR02-TC09."
+    }
+  ],
+  "testCases": [
+    { "caseId": "FR02-TC01", "category": "positive", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC02", "category": "positive", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC03", "category": "negative", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC04", "category": "negative", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC05", "category": "boundary", "srsRef": "FR-02 / FR-22", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC06", "category": "boundary", "srsRef": "FR-02 / FR-22", "expectedOnCurrentSut": "FAIL (BUG-FR02-02)" },
+    { "caseId": "FR02-TC07", "category": "state_transition", "srsRef": "FR-02", "expectedOnCurrentSut": "FAIL (BUG-FR02-05)" },
+    { "caseId": "FR02-TC08", "category": "boundary", "srsRef": "FR-02", "expectedOnCurrentSut": "FAIL (BUG-FR02-05)" },
+    { "caseId": "FR02-TC09", "category": "state_transition", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC10", "category": "boundary", "srsRef": "FR-02", "expectedOnCurrentSut": "FAIL (BUG-FR02-06)" },
+    { "caseId": "FR02-TC11", "category": "state_transition", "srsRef": "FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC12", "category": "security", "srsRef": "SEC-05 / FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC13", "category": "security", "srsRef": "SEC-05 / FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC14", "category": "security", "srsRef": "SEC-04 / FR-02", "expectedOnCurrentSut": "PASS" },
+    { "caseId": "FR02-TC15", "category": "ui_contract", "srsRef": "FR-21 / FR-02", "expectedOnCurrentSut": "FAIL (BUG-FR02-01, BUG-FR02-03)" },
+    { "caseId": "FR02-TC16", "category": "ui_contract", "srsRef": "FR-22 / FR-21 / FR-02", "expectedOnCurrentSut": "FAIL (BUG-FR02-02, BUG-FR02-07)" },
+    { "caseId": "FR02-TC17", "category": "ui_contract", "srsRef": "FR-22 / FR-21", "expectedOnCurrentSut": "FAIL (BUG-FR02-04, BUG-FR02-08)" }
+  ],
+  "assertionPatternsUsed": [
+    "expect(page).toHaveURL(...)",
+    "expect(locator).toBeVisible() / toContainText(...) / toHaveText(...)",
+    "expect(locator).toHaveAttribute(...) / toHaveValue(...)",
+    "expect(locator).toHaveCount(...) / boundingBox geometry assertions",
+    "expect(response.status()).toBe(...) / expect.poll(...) / JWT regex match"
+  ],
+  "genuineSutBugsExposed": [
+    {
+      "bugId": "BUG-FR02-01",
+      "severity": "Medium",
+      "location": "frontend-web/src/pages/Login.jsx:24",
+      "srsRef": "FR-02 / FR-21",
+      "summary": "Login page renders <h2>Đăng Ký</h2> instead of a single <h1>Đăng nhập</h1>.",
+      "exposedBy": [ "FR02-TC15" ]
+    },
+    {
+      "bugId": "BUG-FR02-02",
+      "severity": "High",
+      "location": "frontend-web/src/pages/Login.jsx:28-45",
+      "srsRef": "FR-02 / FR-21 / FR-22",
+      "summary": "Email input uses type='text' (disabling HTML5 format validation) with English label 'Username' instead of 'Email *'; Password input uses type='text' instead of type='password', exposing password characters in plaintext.",
+      "exposedBy": [ "FR02-TC06", "FR02-TC16" ]
+    },
+    {
+      "bugId": "BUG-FR02-03",
+      "severity": "Low",
+      "location": "frontend-web/src/pages/Login.jsx:58",
+      "srsRef": "FR-21",
+      "summary": "Submit button label is English 'Sign In' instead of Vietnamese 'Đăng nhập'.",
+      "exposedBy": [ "FR02-TC15" ]
+    },
+    {
+      "bugId": "BUG-FR02-04",
+      "severity": "Medium",
+      "location": "frontend-web/src/pages/Login.jsx:66",
+      "srsRef": "FR-22",
+      "summary": "Error message banner is rendered below </form> (under the submit button) instead of above the submit button.",
+      "exposedBy": [ "FR02-TC17" ]
+    },
+    {
+      "bugId": "BUG-FR02-05",
+      "severity": "High",
+      "location": "backend/server.js:54-56",
+      "srsRef": "FR-02",
+      "summary": "Failed login increments login_attempts by +2 instead of +1, locking accounts after 2 failed attempts (attempts=4 >= 3) instead of >= 3 attempts.",
+      "exposedBy": [ "FR02-TC07", "FR02-TC08" ]
+    },
+    {
+      "bugId": "BUG-FR02-06",
+      "severity": "Medium",
+      "location": "backend/server.js:57",
+      "srsRef": "FR-02",
+      "summary": "Account lockout duration is hardcoded to 180000 ms (180s / 3 minutes) instead of 30000 ms (30s) specified for demo environment.",
+      "exposedBy": [ "FR02-TC10" ]
+    },
+    {
+      "bugId": "BUG-FR02-07",
+      "severity": "Low",
+      "location": "frontend-web/src/pages/Login.jsx:28,38",
+      "srsRef": "FR-22",
+      "summary": "Required field labels ('Username' and 'Mật khẩu') omit the mandatory '*' indicator and lack htmlFor attribute linkage.",
+      "exposedBy": [ "FR02-TC16" ]
+    },
+    {
+      "bugId": "BUG-FR02-08",
+      "severity": "Low",
+      "location": "frontend-web/src/pages/Login.jsx:56",
+      "srsRef": "FR-21",
+      "summary": "Submit button sets tabIndex={1} ahead of default-order inputs, breaking top-to-bottom keyboard Tab focus order.",
+      "exposedBy": [ "FR02-TC17" ]
+    }
+  ]
+}
