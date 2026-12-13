@@ -1,0 +1,174 @@
+{
+  "feature_id": "FR-19",
+  "feature_name": "User management (admin)",
+  "student_id": "23120312",
+  "sut_targets": {
+    "web_admin": "http://localhost:5174",
+    "backend_api": "http://localhost:3000"
+  },
+  "data_file": "data/fr19_admin_users.json",
+  "stage_files": {
+    "v1": "stages/fr19/v1_ai_draft.spec.js",
+    "v2": "stages/fr19/v2_datadriven.spec.js",
+    "v3": "stages/fr19/v3_human_reviewed.spec.js"
+  },
+  "step_by_step_prompts": [
+    {
+      "stage": "Stage 1 (v1_ai_draft.spec.js)",
+      "prompt": "Generate a Playwright E2E test file for EShop Feature C (FR-19: Admin User Management) covering viewing the user list, deleting a user, checking non-admin access denial (403), and verifying an admin cannot delete their own account.",
+      "notes": "No DOM inspection or port override context was supplied, causing the initial draft to rely on common defaults."
+    },
+    {
+      "stage": "Stage 2 (v2_datadriven.spec.js)",
+      "prompt": "Refactor the FR-19 Playwright suite to load all test cases externally from data/fr19_admin_users.json (no inline test data arrays), explicitly target Web Admin at http://localhost:5174, expand coverage to >=14 test cases including phone parity, UTF-8, checkboxes, RBAC, and SRS UI rules, use >=3 distinct assertion patterns, and attach Run by: 23120312 + ISO timestamp annotations.",
+      "notes": "Added external JSON parameterization and broad case coverage, but retained naive waitForTimeout calls, substring row selectors, and unguarded cleanup."
+    },
+    {
+      "stage": "Stage 3 (v3_human_reviewed.spec.js)",
+      "prompt": "Perform a human engineering review of v2_datadriven.spec.js against sut/SRS.md, frontend-admin/src/App.jsx, backend/server.js, and playwright.config.js. Replace all waitForTimeout sleeps with deterministic waitForResponse/waitForEvent synchronization, isolate all mutating/destructive tests with ephemeral users registered via POST /api/register so admin@eshop.com (id=1) and test@eshop.com (id=2) are never modified or deleted, use exact email cell matching, and ensure genuine SUT bugs fail loudly with diagnostic messages.",
+      "notes": "Final production script ready for 3-browser matrix (Chromium, Firefox, WebKit)."
+    }
+  ],
+  "ai_review_and_fixes": [
+    {
+      "id": "FIX-01",
+      "stage_transition": "v1 -> v2",
+      "what_ai_missed": "Targeted default baseURL (http://localhost:5173/admin) instead of the separate Web Admin Vite app on http://localhost:5174.",
+      "fix_applied": "Set ADMIN_URL explicitly to http://localhost:5174 from data/fr19_admin_users.json while keeping API_URL at http://localhost:3000.",
+      "why_ai_missed": "Prompt quality & multi-app architecture characteristic: playwright.config.js sets baseURL=http://localhost:5173 (Customer Web), whereas EShop splits Web Admin onto a separate Vite dev server (:5174) with no /admin route on :5173."
+    },
+    {
+      "id": "FIX-02",
+      "stage_transition": "v1 -> v2",
+      "what_ai_missed": "Used getByLabel('Email'), getByLabel('Password'), and getByRole('link', { name: 'Users' }) which do not exist in frontend-admin/src/App.jsx.",
+      "fix_applied": "Switched to getByPlaceholder('Email'), getByPlaceholder('Password'), getByRole('button', { name: 'Login', exact: true }), and scoped sidebar <li> matching ('Người dùng', 'Đăng xuất').",
+      "why_ai_missed": "Model assumption / lack of DOM grounding: AI assumed standard accessible <label for=...> and <nav><a> elements, whereas App.jsx uses unlabelled placeholder inputs and clickable <li> sidebar items in Vietnamese."
+    },
+    {
+      "id": "FIX-03",
+      "stage_transition": "v1 -> v2",
+      "what_ai_missed": "Expected a confirmation modal button ('Confirm') before deleting a user and an inline '403 Forbidden' text banner when a regular user logs in.",
+      "fix_applied": "Separated happy-path deletion from the confirmation-dialog requirement test (FR19-TC-12) using Promise.race across DELETE response / native dialog / modal, and handled native window.alert('Bạn không phải là admin!') via page.waitForEvent('dialog') in FR19-TC-09.",
+      "why_ai_missed": "Model assumption vs actual SUT behavior: AI assumed standard web confirmation modals and HTTP 403 UI screens, while App.jsx uses synchronous browser window.alert() for login denial and immediately fires DELETE /api/admin/users/:id without confirmation."
+    },
+    {
+      "id": "FIX-04",
+      "stage_transition": "v1/v2 -> v3",
+      "what_ai_missed": "Targeted seeded test@eshop.com (id=2) directly in delete tests and left temp users behind on test failure.",
+      "fix_applied": "Provisioned unique ephemeral users per browser & timestamp via POST http://localhost:3000/api/register, tested backend self-deletion using an ephemeral escalated temp admin rather than admin@eshop.com (id=1), and added try/finally admin API cleanup.",
+      "why_ai_missed": "Feature characteristic (cross-browser state mutation): deleting seeded rows or self-deleting id=1 in Chromium breaks subsequent tests and Firefox/WebKit runs."
+    },
+    {
+      "id": "FIX-05",
+      "stage_transition": "v2 -> v3",
+      "what_ai_missed": "Relied on waitForTimeout(500..1500) sleeps after login/delete and substring row matching (tr:has-text(email)), plus dual-path resolution when copied into tests/.",
+      "fix_applied": "Replaced all sleeps with waitForResponse(/api/login, /api/admin/users, DELETE) and waitForEvent('dialog'), switched row locator to exact td:nth-child(3) regex match, and resolved data/fr19_admin_users.json dynamically from both stages/fr19/ and tests/.",
+      "why_ai_missed": "Model tendency toward quick fixed sleeps and relative-depth assumptions when refactoring stage files later copied to tests/."
+    }
+  ],
+  "assertion_patterns_used": [
+    "expect(page).toHaveURL(...)",
+    "expect(locator).toBeVisible()",
+    "expect(locator).toContainText(...) / not.toContainText(...)",
+    "expect(locator).toHaveCount(...)",
+    "expect(locator).toBeDisabled()",
+    "expect(locator).toHaveAttribute(...)",
+    "expect(locator).toBeChecked() / not.toBeChecked()",
+    "expect(status).toBe(...) / expect(statuses).toContain(...)"
+  ],
+  "total_test_cases": 16,
+  "test_cases": [
+    { "case_id": "FR19-TC-01", "category": "positive", "title": "Admin logs into Web Admin (:5174), stores adminToken, and lands on Dashboard", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-02", "category": "positive", "title": "Admin navigates to Người dùng tab, verifies active highlight and table columns", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-03", "category": "security", "title": "User list table and GET /api/admin/users omit password and reset_token", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-04", "category": "positive", "title": "Vietnamese UTF-8 user name/email and Vietnamese table labels render without mojibake", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-05", "category": "negative", "title": "Số ĐT column displays saved user phone from GET /api/admin/users", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-02" },
+    { "case_id": "FR19-TC-06", "category": "state_transition", "title": "Admin deletes newly registered target user and removal persists across reload and DB", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-07", "category": "negative", "title": "Logged-in admin row Xóa button must be disabled in UI", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-01" },
+    { "case_id": "FR19-TC-08", "category": "negative", "title": "Temporary escalated admin cannot self-delete via UI/DELETE API", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-01" },
+    { "case_id": "FR19-TC-09", "category": "security", "title": "Non-admin user is denied Web Admin login with dialog and no adminToken stored", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-10", "category": "security", "title": "Non-admin JWT receives 403 on GET and DELETE /api/admin/users", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-03" },
+    { "case_id": "FR19-TC-11", "category": "security", "title": "Unauthenticated requests to /api/admin/users return 401/403 and Web Admin shows login gate", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-12", "category": "negative", "title": "Clicking Xóa prompts confirmation dialog/modal before deleting user", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-04" },
+    { "case_id": "FR19-TC-13", "category": "positive", "title": "Per-row user checkboxes have type=checkbox and toggle checked/unchecked state", "expected_result_on_current_sut": "PASS" },
+    { "case_id": "FR19-TC-14", "category": "negative", "title": "Header select-all checkbox toggles all user row checkboxes", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-05" },
+    { "case_id": "FR19-TC-15", "category": "ui_contract", "title": "Admin login page complies with single <h1>, type=email, Vietnamese labels, and inline error feedback", "expected_result_on_current_sut": "FAIL_EXPOSES_SUT_BUG", "bug_id": "BUG-FR19-06" },
+    { "case_id": "FR19-TC-16", "category": "ui_contract", "title": "Authenticated Admin Users page has single <h1> and Đăng xuất label clears session", "expected_result_on_current_sut": "PASS" }
+  ],
+  "genuine_sut_bugs_exposed": [
+    {
+      "bug_id": "BUG-FR19-01",
+      "title": "Admin can delete own currently logged-in account (both UI & Backend missing guard)",
+      "severity": "High",
+      "srs_ref": "FR-19",
+      "locations": [
+        "frontend-admin/src/App.jsx:906-911",
+        "backend/server.js:504-508"
+      ],
+      "expected": "UI disables/hides Xóa on the logged-in admin row and DELETE /api/admin/users/:id rejects req.user.id === Number(req.params.id) with HTTP 400/403.",
+      "actual": "App.jsx renders an active red Xóa button for every row including self, and server.js runs DELETE FROM users WHERE id = ? with no self-deletion check (returns 200).",
+      "exposed_by": ["FR19-TC-07", "FR19-TC-08"]
+    },
+    {
+      "bug_id": "BUG-FR19-02",
+      "title": "Backend GET /api/admin/users omits phone column rendered by Admin UI ('Số ĐT' always blank)",
+      "severity": "Medium",
+      "srs_ref": "FR-04, FR-19",
+      "locations": [
+        "backend/server.js:494-502",
+        "frontend-admin/src/App.jsx:891,904"
+      ],
+      "expected": "GET /api/admin/users selects phone so saved user phone numbers appear under the 'Số ĐT' column.",
+      "actual": "SELECT id, name, email, role, login_attempts, locked_until, shipping_address FROM users omits phone, leaving all 'Số ĐT' table cells empty.",
+      "exposed_by": ["FR19-TC-05"]
+    },
+    {
+      "bug_id": "BUG-FR19-03",
+      "title": "Admin user endpoints check JWT validity only, omitting role='admin' authorization check",
+      "severity": "Critical",
+      "srs_ref": "FR-12, SEC-03",
+      "locations": [
+        "backend/server.js:494-508"
+      ],
+      "expected": "GET /api/admin/users and DELETE /api/admin/users/:id must verify req.user.role === 'admin' and return 403 Forbidden for regular users.",
+      "actual": "Both endpoints only use authenticateToken without a role check, allowing any authenticated regular user JWT to list all users and delete accounts (HTTP 200).",
+      "exposed_by": ["FR19-TC-10"]
+    },
+    {
+      "bug_id": "BUG-FR19-04",
+      "title": "No confirmation dialog or modal before destructive user deletion",
+      "severity": "Medium",
+      "srs_ref": "FR-19, FR-24",
+      "locations": [
+        "frontend-admin/src/App.jsx:76-83,906-911"
+      ],
+      "expected": "Clicking Xóa prompts an explicit confirmation dialog/modal before issuing DELETE /api/admin/users/:id.",
+      "actual": "Clicking Xóa immediately invokes deleteUser(u.id) and permanently deletes the user with zero confirmation.",
+      "exposed_by": ["FR19-TC-12"]
+    },
+    {
+      "bug_id": "BUG-FR19-05",
+      "title": "Users table header select-all checkbox is unwired (no state/onChange handler)",
+      "severity": "Low",
+      "srs_ref": "FR-19",
+      "locations": [
+        "frontend-admin/src/App.jsx:885-900"
+      ],
+      "expected": "Checking the header checkbox toggles selection on all user row checkboxes.",
+      "actual": "Both header and row checkboxes are uncontrolled <input type=\"checkbox\" /> elements with no handlers; toggling select-all leaves all row checkboxes unchecked.",
+      "exposed_by": ["FR19-TC-14"]
+    },
+    {
+      "bug_id": "BUG-FR19-06",
+      "title": "Web Admin Login screen violates FR-21 & FR-22 (no <h1>, missing type=email, English labels, alert() error)",
+      "severity": "Low",
+      "srs_ref": "FR-21, FR-22",
+      "locations": [
+        "frontend-admin/src/App.jsx:61-74,188-215"
+      ],
+      "expected": "Single <h1> per page, email input with type='email', Vietnamese UI labels with required *, and inline error banner above submit button.",
+      "actual": "Uses <h2>Admin Login</h2> (0 <h1>), plain <input> without type='email', English labels ('Admin Login', 'Password', 'Login'), and blocking window.alert('Đăng nhập thất bại'). Also observed: Users table omits user 'name' column despite API returning it.",
+      "exposed_by": ["FR19-TC-15"]
+    }
+  ]
+}
