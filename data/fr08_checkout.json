@@ -1,0 +1,333 @@
+{
+  "feature_id": "FR-08",
+  "feature_name": "Checkout (Thanh toán)",
+  "student_id": "23120312",
+  "source_srs": "sut/SRS.md",
+  "case_count": 17,
+  "cases": [
+    {
+      "case_id": "FR08-TC-01",
+      "feature_id": "FR-08",
+      "category": "negative",
+      "title": "Unauthenticated user clicking checkout from Cart triggers login alert and redirects to /login",
+      "srs_ref": "FR-08: Chỉ người dùng đã đăng nhập mới tiến hành thanh toán được",
+      "use_ephemeral_user": false,
+      "auth_mode": "guest",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "unauth_cart_redirect",
+      "expected_url": "/login",
+      "expected_text": "Bạn cần đăng nhập để thanh toán!",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "dialog_message"],
+      "audit_note": "REGISTER_DIALOG_BEFORE_CLICK"
+    },
+    {
+      "case_id": "FR08-TC-02",
+      "feature_id": "FR-08",
+      "category": "negative",
+      "title": "Unauthenticated user navigating directly to /checkout must be redirected to /login",
+      "srs_ref": "FR-08: Chỉ người dùng đã đăng nhập mới tiến hành thanh toán được",
+      "use_ephemeral_user": false,
+      "auth_mode": "guest",
+      "items": [],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "unauth_direct_guard",
+      "expected_url": "/login",
+      "expected_text": "",
+      "assertion_patterns": ["toHaveURL"],
+      "audit_note": "EXPOSES_MISSING_ROUTE_AUTH_GUARD_IN_CHECKOUT_JSX"
+    },
+    {
+      "case_id": "FR08-TC-03",
+      "feature_id": "FR-08",
+      "category": "positive",
+      "title": "Authenticated single-item checkout displays order summary, creates pending order, and shows confirmation",
+      "srs_ref": "FR-08: Giao diện hiển thị đầy đủ danh sách sản phẩm đặt mua & thanh toán thành công",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "checkout_success",
+      "expected_url": "/checkout",
+      "expected_text": "Thanh toán thành công!",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount", "api_order_verify"],
+      "audit_note": "HAPPY_PATH_SINGLE_ITEM"
+    },
+    {
+      "case_id": "FR08-TC-04",
+      "feature_id": "FR-08",
+      "category": "positive",
+      "title": "Authenticated multi-item checkout displays all items, quantities, and auto-calculated sum",
+      "srs_ref": "FR-08: Hiển thị đầy đủ danh sách sản phẩm và tự động tính tổng tiền từ giỏ hàng",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 4, "name": "Tai nghe AirPods Pro 2", "price": 6000000, "quantity": 2 },
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "checkout_multi_success",
+      "expected_url": "/checkout",
+      "expected_text": "Thanh toán thành công!",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount", "api_order_verify"],
+      "audit_note": "HAPPY_PATH_MULTI_ITEM_16M"
+    },
+    {
+      "case_id": "FR08-TC-05",
+      "feature_id": "FR-08",
+      "category": "security_ui",
+      "title": "Checkout total amount auto-calculates from cart and must NOT be editable directly by user",
+      "srs_ref": "FR-08: Tổng tiền thanh toán được tính tự động từ giỏ hàng và không cho phép người dùng chỉnh sửa trực tiếp",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "total_readonly_check",
+      "expected_url": "/checkout",
+      "expected_text": "4000000",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toHaveValue", "not.toBeEditable"],
+      "audit_note": "EXPOSES_EDITABLE_TOTAL_INPUT_BUG_IN_CHECKOUT_JSX"
+    },
+    {
+      "case_id": "FR08-TC-06",
+      "feature_id": "FR-08",
+      "category": "security_api",
+      "title": "Backend POST /api/checkout must compute total server-side and reject or ignore tampered total_amount=1",
+      "srs_ref": "FR-08: Backend phải tự tính lại tổng tiền; không chấp nhận giá trị total_amount do client gửi lên",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": 1,
+      "expected_outcome": "backend_ignores_tampered_total",
+      "expected_url": "/api/checkout",
+      "expected_text": "4000000",
+      "assertion_patterns": ["api_status", "api_order_total_integrity"],
+      "audit_note": "EXPOSES_SERVER_JS_TRUSTS_CLIENT_TOTAL_AMOUNT_BUG"
+    },
+    {
+      "case_id": "FR08-TC-07",
+      "feature_id": "FR-08",
+      "category": "state_transition",
+      "title": "Shopping cart must be cleared automatically after successful checkout",
+      "srs_ref": "FR-08: Sau thanh toán thành công, giỏ hàng được xóa",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "cart_cleared_after_checkout",
+      "expected_url": "/cart",
+      "expected_text": "Giỏ hàng của bạn đang trống",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount"],
+      "audit_note": "EXPOSES_MISSING_CLEARCART_BUG_IN_CHECKOUT_JSX"
+    },
+    {
+      "case_id": "FR08-TC-08",
+      "feature_id": "FR-08",
+      "category": "negative",
+      "title": "Authenticated user with empty cart is guarded from submitting checkout order",
+      "srs_ref": "FR-08: Không cho phép thanh toán khi giỏ hàng trống",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "empty_cart_guard",
+      "expected_url": "/cart",
+      "expected_text": "Giỏ hàng của bạn đang trống",
+      "assertion_patterns": ["toHaveURL", "toBeDisabled", "toBeVisible"],
+      "audit_note": "EXPOSES_MISSING_EMPTY_CART_GUARD_IN_CHECKOUT_JSX"
+    },
+    {
+      "case_id": "FR08-TC-09",
+      "feature_id": "FR-08",
+      "category": "positive",
+      "title": "Applying percent coupon SAVE10 (10%) on 4,000,000 VND order yields 400,000 VND discount and 3,600,000 VND final total",
+      "srs_ref": "FR-08 + FR-09: discount_amount = total * discount_value / 100",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "SAVE10",
+      "tamper_total": null,
+      "expected_outcome": "coupon_percent_accurate",
+      "expected_url": "/checkout",
+      "expected_text": "3,600,000",
+      "expected_discount_regex": "400[,.]000\\s*₫",
+      "expected_final_regex": "3[,.]600[,.]000\\s*₫",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText"],
+      "audit_note": "EXPOSES_PERCENT_COUPON_FORMULA_BUG_(1-discount_value)_IN_SERVER_JS"
+    },
+    {
+      "case_id": "FR08-TC-10",
+      "feature_id": "FR-08",
+      "category": "positive",
+      "title": "Applying fixed coupon BIGBUY (50,000 VND) on qualifying order reduces total and completes checkout",
+      "srs_ref": "FR-08 + FR-09: Loại fixed giảm đúng discount_value",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "BIGBUY",
+      "tamper_total": null,
+      "expected_outcome": "coupon_fixed_success",
+      "expected_url": "/checkout",
+      "expected_text": "Thanh toán thành công!",
+      "expected_discount_regex": "50[,.]000\\s*₫",
+      "expected_final_regex": "3[,.]950[,.]000\\s*₫",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText"],
+      "audit_note": "VALID_FIXED_COUPON_CHECKOUT"
+    },
+    {
+      "case_id": "FR08-TC-11",
+      "feature_id": "FR-08",
+      "category": "negative",
+      "title": "Applying expired coupon EXPIRED displays expiration error and applies no discount",
+      "srs_ref": "FR-08 + FR-09 C2: Ngày hiện tại phải trước expired_at",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "EXPIRED",
+      "tamper_total": null,
+      "expected_outcome": "coupon_rejected",
+      "expected_url": "/checkout",
+      "expected_text": "hết hạn",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount"],
+      "audit_note": "VALID_EXPIRED_COUPON_REJECTION"
+    },
+    {
+      "case_id": "FR08-TC-12",
+      "feature_id": "FR-08",
+      "category": "negative",
+      "title": "Applying non-existent coupon NOPE2026 shows not-found error and preserves order total",
+      "srs_ref": "FR-08 + FR-09 C1: Mã phải có trong CSDL và đang hoạt động",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "NOPE2026",
+      "tamper_total": null,
+      "expected_outcome": "coupon_rejected",
+      "expected_url": "/checkout",
+      "expected_text": "không tồn tại",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount"],
+      "audit_note": "VALID_INVALID_COUPON_REJECTION"
+    },
+    {
+      "case_id": "FR08-TC-13",
+      "feature_id": "FR-08",
+      "category": "boundary",
+      "title": "Coupon SAVE10 enforces min_order_amount=300,000 VND (rejects 299,999 VND and accepts exact boundary 300,000 VND)",
+      "srs_ref": "FR-09 C3: Tổng đơn hàng >= min_order_amount",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [],
+      "coupon_code": "SAVE10",
+      "below_min_amount": 299999,
+      "exact_min_amount": 300000,
+      "tamper_total": null,
+      "expected_outcome": "coupon_min_threshold_bva",
+      "expected_url": "/api/apply-coupon",
+      "expected_text": "tối thiểu",
+      "assertion_patterns": ["api_status", "api_body_match"],
+      "audit_note": "EXPOSES_STRICT_GT_VS_GTE_BOUNDARY_BUG_IN_SERVER_JS"
+    },
+    {
+      "case_id": "FR08-TC-14",
+      "feature_id": "FR-08",
+      "category": "state_transition",
+      "title": "Coupon SAVE10 with max_uses_per_user=1 blocks reuse on second checkout by the same user",
+      "srs_ref": "FR-09 C5: Số lần đã dùng mã này của user < max_uses_per_user",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "SAVE10",
+      "tamper_total": null,
+      "expected_outcome": "coupon_usage_limit",
+      "expected_url": "/checkout",
+      "expected_text": "đã sử dụng mã này 1 lần",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "api_status"],
+      "audit_note": "ISOLATED_EPHEMERAL_USER_VERIFY_COUPON_USAGE_LIMIT"
+    },
+    {
+      "case_id": "FR08-TC-15",
+      "feature_id": "FR-08",
+      "category": "ui_contract",
+      "title": "Checkout page enforces VND currency formatting with thousand separators and exactly one <h1> heading (FR-21)",
+      "srs_ref": "FR-21: Mỗi trang có đúng 1 thẻ <h1>; đơn vị tiền dùng ký hiệu ₫ với phân cách hàng nghìn",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "ui_h1_and_currency",
+      "expected_url": "/checkout",
+      "expected_text": "₫",
+      "assertion_patterns": ["toHaveURL", "toContainText", "toHaveCount"],
+      "audit_note": "EXPOSES_ZERO_H1_BUG_ON_CHECKOUT_PAGE"
+    },
+    {
+      "case_id": "FR08-TC-16",
+      "feature_id": "FR-08",
+      "category": "ui_contract",
+      "title": "Checkout subpage displays breadcrumb navigation per SRS FR-23",
+      "srs_ref": "FR-23: Breadcrumb bắt buộc có ở các trang con (Giỏ hàng, Thanh toán, Chi tiết sản phẩm)",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "ui_breadcrumb",
+      "expected_url": "/checkout",
+      "expected_text": "Thanh toán",
+      "assertion_patterns": ["toHaveURL", "toBeVisible"],
+      "audit_note": "EXPOSES_MISSING_BREADCRUMB_ON_CHECKOUT_PAGE"
+    },
+    {
+      "case_id": "FR08-TC-17",
+      "feature_id": "FR-08",
+      "category": "ui_contract",
+      "title": "Checkout positive submit button uses blue color scheme instead of green per SRS FR-21",
+      "srs_ref": "FR-21: Các nút hành động tích cực (Submit, Mua hàng) dùng màu xanh dương",
+      "use_ephemeral_user": true,
+      "auth_mode": "ephemeral",
+      "items": [
+        { "product_id": 5, "name": "Bàn phím cơ Keychron Q1", "price": 4000000, "quantity": 1 }
+      ],
+      "coupon_code": "",
+      "tamper_total": null,
+      "expected_outcome": "ui_blue_positive_button",
+      "expected_url": "/checkout",
+      "expected_text": "Xác Nhận Thanh Toán",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "computed_style_rgb"],
+      "audit_note": "EXPOSES_GREEN_BUTTON_VS_BLUE_SRS_VIOLATION_IN_CHECKOUT_JSX"
+    }
+  ]
+}

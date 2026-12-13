@@ -1,71 +1,164 @@
 /**
- * Stage 1: Raw AI-Generated Draft for FR-08 (Checkout)
+ * Stage 2: Data-Driven Playwright Script for FR-08 (Checkout)
  * Student ID: 23120312
  *
- * Purpose in HW04 audit trail:
- *   Demonstrates naive assumptions made by an unreviewed LLM draft before
- *   externalizing test data (Stage 2) and auditing real Login.jsx,
- *   ProductDetail.jsx, CartContext.jsx, and Checkout.jsx DOM/API behavior (Stage 3):
- *     1. Hardcoded inline credentials & test scenarios instead of external JSON/CSV.
- *     2. Assumes Login.jsx uses input[type="email"], input[type="password"], and button "Đăng nhập".
- *     3. Clicks "Thêm vào giỏ hàng" only once on ProductDetail.jsx (ignores clickCount === 0 bug).
- *     4. Uses page.goto('/checkout') after add-to-cart, wiping React in-memory CartContext.
- *     5. Expects HTTP 201 and redirect to /orders after checkout (SUT returns 200 and stays on /checkout).
- *     6. Uses arbitrary waitForTimeout sleeps and omits pre-click dialog handlers / user isolation.
+ * Improvements over Stage 1 (v1_ai_draft.spec.js):
+ *   - Externalizes all test scenarios to data/fr08_checkout.json (zero inline data arrays).
+ *   - Adds >= 3 distinct assertion patterns (toHaveURL, toBeVisible, toContainText,
+ *     toHaveCount, not.toBeEditable, toHaveValue, API status assertions).
+ *   - Adds Run by: 23120312 & ISO timestamp annotations.
+ *
+ * Remaining gaps fixed in Stage 3 (v3_human_reviewed.spec.js):
+ *   - Uses getByLabel('Username') on Login.jsx even though <label> lacks htmlFor.
+ *   - Single click on ProductDetail.jsx "Thêm vào giỏ hàng" misses clickCount === 0 quirk.
+ *   - Uses page.goto('/checkout') after add-to-cart, wiping in-memory CartContext.
+ *   - Missing pre-click dialog listener on guest cart checkout & arbitrary waitForTimeout.
  */
+const fs = require('fs');
+const path = require('path');
 const { test, expect } = require('@playwright/test');
 
-const BASE_URL = 'http://localhost:5173';
+const DATA_CANDIDATES = [
+  path.resolve(process.cwd(), 'data', 'fr08_checkout.json'),
+  path.resolve(__dirname, '../../data/fr08_checkout.json'),
+  path.resolve(__dirname, '../data/fr08_checkout.json'),
+];
+const DATA_FILE = DATA_CANDIDATES.find((p) => fs.existsSync(p));
+if (!DATA_FILE) {
+  throw new Error(`External test data file not found: ${DATA_CANDIDATES.join(', ')}`);
+}
+const rawData = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+const testCases = Array.isArray(rawData) ? rawData : rawData.cases;
 
-async function naiveLogin(page) {
-  await page.goto(`${BASE_URL}/login`);
-  // Raw AI mistake: Login.jsx uses type="text" for both inputs and "Sign In" button
-  await page.locator('input[type="email"]').fill('test@eshop.com');
-  await page.locator('input[type="password"]').fill('Test1234!');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await page.waitForTimeout(1000);
+const WEB_URL = process.env.BASE_URL || 'http://localhost:5173';
+const API_URL = process.env.API_URL || 'http://localhost:3000';
+const STUDENT_ID = '23120312';
+
+async function registerUser(request, browserName, caseId) {
+  const email = `stage2_${caseId.toLowerCase()}_${browserName}_${Date.now()}@eshop.com`;
+  const password = 'ValidUser123!';
+  const res = await request.post(`${API_URL}/api/register`, {
+    data: { name: `Stage2 ${caseId}`, email, password },
+  });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  return { id: body.id, email, password };
 }
 
-test.describe('FR-08 Checkout (Stage 1 Raw AI Draft)', () => {
-  test('Unauthenticated user cannot checkout', async ({ page }) => {
-    await page.goto(`${BASE_URL}/cart`);
-    // Raw AI mistake: misses synchronous window.alert() dialog listener before click
-    await page.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
-    await expect(page).toHaveURL(/\/login/);
-  });
+async function stage2Login(page, email, password) {
+  await page.goto(`${WEB_URL}/login`);
+  // Stage 2 gap: assumes <label> is linked via htmlFor (fails on Login.jsx)
+  await page.getByLabel('Username').fill(email);
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
 
-  test('Single-item checkout happy path', async ({ page }) => {
-    await naiveLogin(page);
-    await page.goto(`${BASE_URL}/product/5`);
-    // Raw AI mistake: single click ignored by ProductDetail.jsx clickCount === 0 quirk
+async function stage2AddItems(page, items) {
+  for (const item of items) {
+    await page.goto(`${WEB_URL}/product/${item.product_id}`);
+    if (item.quantity > 1) {
+      await page.locator('input[type="number"]').fill(String(item.quantity));
+    }
+    // Stage 2 gap: clicks only once (ProductDetail.jsx ignores first click)
     await page.getByRole('button', { name: 'Thêm vào giỏ hàng' }).click();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
+  }
+}
 
-    // Raw AI mistake: full reload resets in-memory CartContext to []
-    await page.goto(`${BASE_URL}/checkout`);
-    const checkoutResponse = page.waitForResponse((r) => r.url().includes('/api/checkout'));
-    await page.locator('button.bg-green-600').click();
-    const res = await checkoutResponse;
+test.describe('FR-08 Data-Driven Checkout Suite (Stage 2)', () => {
+  for (const tc of testCases) {
+    test(`${tc.case_id} [${tc.category}]: ${tc.title}`, async ({ page, request, browserName }) => {
+      test.info().annotations.push(
+        { type: 'Run by', description: STUDENT_ID },
+        { type: 'Timestamp', description: new Date().toISOString() },
+        { type: 'Feature', description: tc.feature_id },
+        { type: 'Case ID', description: tc.case_id }
+      );
 
-    // Raw AI mistake: assumes 201 Created and redirect to /orders
-    expect(res.status()).toBe(201);
-    await expect(page).toHaveURL(/\/orders/);
-  });
+      let user = null;
+      if (tc.use_ephemeral_user) {
+        user = await registerUser(request, browserName, tc.case_id);
+      }
 
-  test('Apply SAVE10 coupon and verify discount', async ({ page }) => {
-    await naiveLogin(page);
-    await page.goto(`${BASE_URL}/product/5`);
-    await page.getByRole('button', { name: 'Thêm vào giỏ hàng' }).click();
-    await page.goto(`${BASE_URL}/checkout`);
-    await page.getByPlaceholder('Nhập mã giảm giá...').fill('SAVE10');
-    await page.getByRole('button', { name: 'Áp dụng' }).click();
-    await page.waitForTimeout(1000);
-    await expect(page.locator('body')).toContainText('Áp dụng thành công');
-  });
+      if (tc.expected_outcome === 'unauth_cart_redirect') {
+        await stage2AddItems(page, tc.items);
+        await page.goto(`${WEB_URL}/cart`);
+        await page.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
+        await expect(page).toHaveURL(/\/login$/);
+        return;
+      }
 
-  test('Total amount should be read-only', async ({ page }) => {
-    await naiveLogin(page);
-    await page.goto(`${BASE_URL}/checkout`);
-    await expect(page.locator('input[type="number"]')).toBeDisabled();
-  });
+      if (tc.expected_outcome === 'unauth_direct_guard') {
+        await page.goto(`${WEB_URL}/checkout`);
+        await expect(page).toHaveURL(/\/login$/);
+        return;
+      }
+
+      if (tc.expected_outcome === 'backend_ignores_tampered_total') {
+        const loginRes = await request.post(`${API_URL}/api/login`, {
+          data: { email: user.email, password: user.password },
+        });
+        const { token } = await loginRes.json();
+        const checkoutRes = await request.post(`${API_URL}/api/checkout`, {
+          headers: { Authorization: `Bearer ${token}` },
+          data: { items: tc.items, total_amount: tc.tamper_total },
+        });
+        const checkoutData = await checkoutRes.json();
+        const ordersRes = await request.get(`${API_URL}/api/orders/my-orders`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const orders = await ordersRes.json();
+        const order = orders.find((o) => o.id === checkoutData.orderId);
+        const expectedTotal = tc.items.reduce((s, i) => s + i.price * i.quantity, 0);
+        expect(order.total_amount).toBe(expectedTotal);
+        return;
+      }
+
+      if (tc.expected_outcome === 'coupon_min_threshold_bva') {
+        const belowRes = await request.post(`${API_URL}/api/apply-coupon`, {
+          data: { code: tc.coupon_code, total_amount: tc.below_min_amount, user_id: user.id },
+        });
+        expect(belowRes.status()).toBe(400);
+        const exactRes = await request.post(`${API_URL}/api/apply-coupon`, {
+          data: { code: tc.coupon_code, total_amount: tc.exact_min_amount, user_id: user.id },
+        });
+        expect(exactRes.status()).toBe(200);
+        return;
+      }
+
+      await stage2Login(page, user.email, user.password);
+      if (tc.items.length > 0) {
+        await stage2AddItems(page, tc.items);
+      }
+      // Stage 2 gap: page.goto('/checkout') clears in-memory React CartContext
+      await page.goto(`${WEB_URL}/checkout`);
+      await expect(page).toHaveURL(/\/checkout$/);
+
+      if (tc.expected_outcome === 'total_readonly_check') {
+        const totalInput = page.locator('input[type="number"]').first();
+        await expect(totalInput).toHaveValue(tc.expected_text);
+        await expect(totalInput).not.toBeEditable();
+      } else if (tc.expected_outcome === 'ui_h1_and_currency') {
+        await expect(page.locator('main')).toContainText(tc.expected_text);
+        await expect(page.locator('h1')).toHaveCount(1);
+      } else if (tc.expected_outcome === 'ui_breadcrumb') {
+        await expect(page.locator('nav[aria-label="breadcrumb"]')).toBeVisible();
+      } else if (tc.expected_outcome === 'ui_blue_positive_button') {
+        const submitBtn = page.getByRole('button', { name: tc.expected_text });
+        await expect(submitBtn).toBeVisible();
+        await expect(submitBtn).toHaveAttribute('class', /bg-blue-/);
+      } else if (tc.expected_outcome === 'empty_cart_guard') {
+        await expect(page.getByRole('button', { name: 'Xác Nhận Thanh Toán' })).toBeDisabled();
+      } else if (tc.coupon_code) {
+        await page.getByPlaceholder('Nhập mã giảm giá...').fill(tc.coupon_code);
+        await page.getByRole('button', { name: 'Áp dụng' }).click();
+        await expect(page.locator('main')).toContainText(tc.expected_text);
+      } else {
+        await expect(page.locator('main ul li')).toHaveCount(tc.items.length);
+        await page.getByRole('button', { name: 'Xác Nhận Thanh Toán' }).click();
+        await expect(page.getByText(tc.expected_text)).toBeVisible();
+      }
+    });
+  }
 });
