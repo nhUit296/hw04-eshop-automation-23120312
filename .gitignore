@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# SQLite database
+backend/database.sqlite
+backend/*.sqlite-journal
+
+# Playwright raw cache & test outputs (keep reports/ for exported HTML reports)
+test-results/
+playwright-report/
+blob-report/
+
+# Vite / build outputs
+dist/
+dist-ssr/
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
