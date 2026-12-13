@@ -131,6 +131,7 @@ async function navigateCartToCheckout(page) {
   await expect(proceedBtn).toBeVisible();
   await proceedBtn.click();
   await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole('heading', { name: 'Xác Nhận Đơn Hàng' })).toBeVisible();
 }
 
 async function applyCouponOnCheckout(page, couponCode) {
@@ -257,6 +258,11 @@ test.describe('FR-08 Checkout Data-Driven E2E Suite (Stage 3 Human-Reviewed)', (
       if (tc.expected_outcome === 'empty_cart_guard') {
         await page.goto(`${WEB_URL}/checkout`);
         await expect(page.locator('header')).toContainText('Chào,');
+        await expect(
+          page
+            .getByRole('heading', { name: 'Xác Nhận Đơn Hàng' })
+            .or(page.getByText('Giỏ hàng của bạn đang trống'))
+        ).toBeVisible();
 
         const submitBtn = page.getByRole('button', { name: 'Xác Nhận Thanh Toán' });
         if (/\/checkout$/.test(page.url()) && (await submitBtn.isVisible())) {
@@ -305,16 +311,15 @@ test.describe('FR-08 Checkout Data-Driven E2E Suite (Stage 3 Human-Reviewed)', (
       }
 
       if (tc.expected_outcome === 'total_readonly_check') {
+        await expect(page.getByRole('heading', { name: 'Xác Nhận Đơn Hàng' })).toBeVisible();
         await expect(page.locator('main')).toContainText(formatVndRegex(expectedTotal));
-        const totalInputs = page.locator('main input[type="number"]');
-        if ((await totalInputs.count()) > 0) {
-          const totalInput = totalInputs.first();
-          await expect(totalInput).toHaveValue(tc.expected_text);
-          await expect(
-            totalInput,
-            'SRS FR-08: Total payment amount must be auto-calculated and NOT editable by the user'
-          ).not.toBeEditable();
-        }
+        const totalInput = page.locator('main input[type="number"]').first();
+        await expect(totalInput).toBeVisible();
+        await expect(totalInput).toHaveValue(tc.expected_text);
+        await expect(
+          totalInput,
+          'SRS FR-08: Total payment amount must be auto-calculated and NOT editable by the user'
+        ).not.toBeEditable();
         return;
       }
 
