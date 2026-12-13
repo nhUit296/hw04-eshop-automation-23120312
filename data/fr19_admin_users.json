@@ -1,0 +1,278 @@
+{
+  "feature_id": "FR-19",
+  "feature_name": "User management (admin)",
+  "student_id": "23120312",
+  "admin_url": "http://localhost:5174",
+  "api_url": "http://localhost:3000",
+  "seeded_accounts": {
+    "admin": {
+      "email": "admin@eshop.com",
+      "password": "Admin123!",
+      "role": "admin"
+    },
+    "user": {
+      "email": "test@eshop.com",
+      "password": "Test1234!",
+      "role": "user"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "FR19-TC-01",
+      "feature_id": "FR-19",
+      "category": "positive",
+      "action": "admin_login_dashboard",
+      "title": "Admin logs into Web Admin (:5174), stores adminToken, and lands on Dashboard",
+      "srs_ref": "FR-12, FR-19",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "expected_url": "http://localhost:5174/",
+      "expected_heading": "EShop Admin",
+      "expected_sub_heading": "Dashboard",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toContainText", "toHaveCount"]
+    },
+    {
+      "case_id": "FR19-TC-02",
+      "feature_id": "FR-19",
+      "category": "positive",
+      "action": "users_tab_navigation",
+      "title": "Admin navigates to Người dùng tab, verifies active highlight and table columns",
+      "srs_ref": "FR-19, FR-23",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "expected_heading": "Quản lý Người dùng",
+      "expected_active_class": "text-blue-400",
+      "expected_headers": ["ID", "Email", "Role", "Số ĐT", "Hành động"],
+      "assertion_patterns": ["toBeVisible", "toContainText", "toHaveAttribute"]
+    },
+    {
+      "case_id": "FR19-TC-03",
+      "feature_id": "FR-19",
+      "category": "security",
+      "action": "no_sensitive_fields_exposed",
+      "title": "User list table and GET /api/admin/users omit password and reset_token",
+      "srs_ref": "FR-19, SEC-01",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "forbidden_api_fields": ["password", "reset_token"],
+      "forbidden_text_patterns": ["Admin123!", "Test1234!"],
+      "expected_seeded_emails": ["admin@eshop.com", "test@eshop.com"],
+      "assertion_patterns": ["toBeVisible", "not.toContainText", "toHaveCount", "api_schema_check"]
+    },
+    {
+      "case_id": "FR19-TC-04",
+      "feature_id": "FR-19",
+      "category": "positive",
+      "action": "utf8_user_display",
+      "title": "Vietnamese UTF-8 user name/email and Vietnamese table labels render without mojibake",
+      "srs_ref": "FR-19, FR-21",
+      "use_ephemeral_user": true,
+      "role": "user",
+      "nav_label": "Người dùng",
+      "utf8_user_profile": {
+        "name": "Nguyễn Thị Minh Thư",
+        "email_prefix": "fr19_utf8_minhthu",
+        "password": "Utf8User123!"
+      },
+      "expected_ui_labels": ["Quản lý Người dùng", "Số ĐT", "Hành động", "Xóa"],
+      "assertion_patterns": ["toBeVisible", "toContainText", "toHaveCount", "expect(status).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-05",
+      "feature_id": "FR-19",
+      "category": "negative",
+      "action": "phone_column_parity",
+      "title": "Số ĐT column displays saved user phone from GET /api/admin/users (exposes omitted phone bug)",
+      "srs_ref": "FR-04, FR-19",
+      "use_ephemeral_user": true,
+      "role": "user",
+      "nav_label": "Người dùng",
+      "profile_update": {
+        "name": "Trần Văn Bảo",
+        "shipping_address": "123 Lê Lợi, Quận 1, TP.HCM",
+        "phone": "0912345678"
+      },
+      "exposes_sut_bug": "BUG-FR19-02",
+      "assertion_patterns": ["toBeVisible", "toContainText", "toHaveCount", "expect(status).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-06",
+      "feature_id": "FR-19",
+      "category": "state_transition",
+      "action": "delete_user_success",
+      "title": "Admin deletes newly registered target user and removal persists across reload and DB",
+      "srs_ref": "FR-19",
+      "use_ephemeral_user": true,
+      "role": "user",
+      "nav_label": "Người dùng",
+      "target_user_profile": {
+        "name": "Target Delete User",
+        "email_prefix": "fr19_delete_target",
+        "password": "DeleteMe123!"
+      },
+      "expected_delete_status": 200,
+      "preserved_seeded_emails": ["admin@eshop.com", "test@eshop.com"],
+      "assertion_patterns": ["toBeVisible", "toHaveCount", "toContainText", "expect(status).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-07",
+      "feature_id": "FR-19",
+      "category": "negative",
+      "action": "self_delete_ui_disabled",
+      "title": "Logged-in admin row Xóa button must be disabled in UI (exposes missing UI guard)",
+      "srs_ref": "FR-19",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "exposes_sut_bug": "BUG-FR19-01",
+      "assertion_patterns": ["toBeVisible", "toHaveCount", "toBeDisabled"]
+    },
+    {
+      "case_id": "FR19-TC-08",
+      "feature_id": "FR-19",
+      "category": "negative",
+      "action": "self_delete_temp_admin_blocked",
+      "title": "Temporary escalated admin cannot self-delete via UI/DELETE API (exposes backend self-delete bug)",
+      "srs_ref": "FR-19, SEC-06",
+      "use_ephemeral_user": true,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "temp_admin_profile": {
+        "name": "Temp Escalated Admin",
+        "email_prefix": "fr19_selfadmin",
+        "password": "TempAdmin123!",
+        "shipping_address": "227 Nguyễn Văn Cừ, Q5",
+        "phone": "0909888777"
+      },
+      "expected_statuses": [400, 403],
+      "exposes_sut_bug": "BUG-FR19-01",
+      "assertion_patterns": ["toBeVisible", "toHaveCount", "expect(status).toContain"]
+    },
+    {
+      "case_id": "FR19-TC-09",
+      "feature_id": "FR-19",
+      "category": "security",
+      "action": "non_admin_ui_login_blocked",
+      "title": "Non-admin user is denied Web Admin login with dialog and no adminToken stored",
+      "srs_ref": "FR-12, FR-19",
+      "use_ephemeral_user": true,
+      "role": "user",
+      "regular_user_profile": {
+        "name": "Regular User",
+        "email_prefix": "fr19_nonadmin_ui",
+        "password": "RegularUser123!"
+      },
+      "expected_dialog_text": "Bạn không phải là admin!",
+      "expected_heading": "Admin Login",
+      "assertion_patterns": ["toBeVisible", "toContainText", "toHaveURL"]
+    },
+    {
+      "case_id": "FR19-TC-10",
+      "feature_id": "FR-19",
+      "category": "security",
+      "action": "non_admin_api_rbac",
+      "title": "Non-admin JWT receives 403 on GET and DELETE /api/admin/users (exposes SEC-03 RBAC bug)",
+      "srs_ref": "FR-12, SEC-03, FR-19",
+      "use_ephemeral_user": true,
+      "role": "user",
+      "expected_statuses": [403],
+      "exposes_sut_bug": "BUG-FR19-03",
+      "assertion_patterns": ["expect(status).toContain", "expect(status).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-11",
+      "feature_id": "FR-19",
+      "category": "security",
+      "action": "unauthenticated_access_blocked",
+      "title": "Unauthenticated requests to /api/admin/users return 401/403 and Web Admin shows login gate",
+      "srs_ref": "FR-12, SEC-02",
+      "use_ephemeral_user": false,
+      "role": "anonymous",
+      "invalid_token": "invalid.jwt.token",
+      "expected_unauth_status": 401,
+      "expected_invalid_status": 403,
+      "expected_url": "http://localhost:5174/",
+      "assertion_patterns": ["toHaveURL", "toBeVisible", "toHaveCount", "expect(status).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-12",
+      "feature_id": "FR-19",
+      "category": "negative",
+      "action": "delete_requires_confirmation",
+      "title": "Clicking Xóa prompts confirmation dialog/modal before deleting user (exposes missing confirmation bug)",
+      "srs_ref": "FR-19, FR-24",
+      "use_ephemeral_user": true,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "target_user_profile": {
+        "name": "Confirm Guard Target",
+        "email_prefix": "fr19_confirm_target",
+        "password": "ConfirmMe123!"
+      },
+      "exposes_sut_bug": "BUG-FR19-04",
+      "assertion_patterns": ["toBeVisible", "toHaveCount", "expect(confirmTriggered).toBe"]
+    },
+    {
+      "case_id": "FR19-TC-13",
+      "feature_id": "FR-19",
+      "category": "positive",
+      "action": "row_checkbox_toggle",
+      "title": "Per-row user checkboxes have type=checkbox and toggle checked/unchecked state",
+      "srs_ref": "FR-19",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "target_email": "test@eshop.com",
+      "assertion_patterns": ["toHaveAttribute", "toBeChecked", "not.toBeChecked", "toBeVisible"]
+    },
+    {
+      "case_id": "FR19-TC-14",
+      "feature_id": "FR-19",
+      "category": "negative",
+      "action": "header_select_all_checkbox",
+      "title": "Header select-all checkbox toggles all user row checkboxes (exposes unwired checkbox bug)",
+      "srs_ref": "FR-19",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "exposes_sut_bug": "BUG-FR19-05",
+      "assertion_patterns": ["toHaveAttribute", "toBeChecked", "toBeVisible"]
+    },
+    {
+      "case_id": "FR19-TC-15",
+      "feature_id": "FR-19",
+      "category": "ui_contract",
+      "action": "ui_srs_login_and_error_feedback",
+      "title": "Admin login page complies with single <h1>, type=email, Vietnamese labels, and inline error feedback",
+      "srs_ref": "FR-21, FR-22",
+      "use_ephemeral_user": false,
+      "role": "anonymous",
+      "invalid_credentials": {
+        "email": "wrong_admin_probe@eshop.com",
+        "password": "WrongPassword123!"
+      },
+      "expected_h1_count": 1,
+      "expected_email_type": "email",
+      "exposes_sut_bug": "BUG-FR19-06",
+      "assertion_patterns": ["toHaveCount", "toHaveAttribute", "toBeVisible", "toContainText"]
+    },
+    {
+      "case_id": "FR19-TC-16",
+      "feature_id": "FR-19",
+      "category": "ui_contract",
+      "action": "ui_srs_authenticated_and_logout",
+      "title": "Authenticated Admin Users page has single <h1> and Đăng xuất label clears session",
+      "srs_ref": "FR-21, FR-23",
+      "use_ephemeral_user": false,
+      "role": "admin",
+      "nav_label": "Người dùng",
+      "expected_h1_count": 1,
+      "expected_h1_text": "EShop Admin",
+      "logout_label": "Đăng xuất",
+      "expected_login_heading": "Admin Login",
+      "assertion_patterns": ["toHaveCount", "toContainText", "toBeVisible", "toHaveURL"]
+    }
+  ]
+}
