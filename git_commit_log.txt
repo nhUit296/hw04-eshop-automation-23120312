@@ -1,4 +1,26 @@
-commit 7af7018ed4a4974c29a565a36588f25f2fa8fe93 (HEAD -> main)
+commit 0b0521dc77db5809e2e906795d26287370d3d077 (HEAD -> main)
+Author: Thach Nhu <nhUit296@users.noreply.github.com>
+Date:   2026-12-14 00:30:34 +0700
+
+    docs: mark Task 2 Demo Video as not submitted (opted out; 85/100)
+
+ GITHUB_REPO_LINK.txt        |   3 +-
+ README.md                   |  13 +++----
+ docs/DEMO_VIDEO_GUIDE_VI.md |  92 --------------------------------------------
+ docs/MAIN_REPORT.md         |   3 +-
+ docs/MAIN_REPORT.pdf        | Bin 1029896 -> 1033164 bytes
+ 5 files changed, 9 insertions(+), 102 deletions(-)
+
+commit f3a9e184c433f41d1ca263f1d11e5f9ca2274951 (origin/main)
+Author: Thach Nhu <nhUit296@users.noreply.github.com>
+Date:   2026-12-14 00:06:49 +0700
+
+    chore(log): export UTF-8 git_commit_log.txt through final docs commit
+
+ git_commit_log.txt | 605 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 605 insertions(+)
+
+commit 7af7018ed4a4974c29a565a36588f25f2fa8fe93
 Author: Thach Nhu <nhUit296@users.noreply.github.com>
 Date:   2026-12-14 00:06:48 +0700
 
@@ -18,7 +40,7 @@ Date:   2026-12-14 00:06:48 +0700
  screenshots/github_issues_list.png     | Bin 0 -> 247893 bytes
  12 files changed, 1169 insertions(+)
 
-commit 67c8238c28c058dca050470db41414acbac966a6 (origin/main)
+commit 67c8238c28c058dca050470db41414acbac966a6
 Author: Thach Nhu <nhUit296@users.noreply.github.com>
 Date:   2026-12-13 23:58:50 +0700
 
